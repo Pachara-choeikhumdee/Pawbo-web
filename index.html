@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e3e3df">
+  <title>PAWBO Control</title>
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <div class="shell">
+    <nav class="topbar" aria-label="เมนูหลัก">
+      <a class="brand" href="#top"><span aria-hidden="true"></span>PAWBO</a>
+      <a id="motion-tab" href="#motion" aria-current="page">ท่าทาง</a>
+      <a id="servo-tab" href="#servos">ตั้งค่า Servo</a>
+      <a id="system-tab" href="#system">ตั้งค่าระบบ</a>
+      <a class="nav-connect" href="#connection-panel">MQTT <span aria-hidden="true">↗</span></a>
+    </nav>
+
+    <main id="top" class="console">
+      <header class="hero panel">
+        <h1>
+          <span class="sr-only">PAWBO Control</span>
+          <svg viewBox="-1 -1 28.1 8" aria-hidden="true" focusable="false">
+            <path d="M0 6V0H3L4 1V2L3 3H.9 M5.55 6V1.5L7.05 0H8.05L9.55 1.5V6 M6.46 3.6H8.64 M11.1 0V5L12.1 6H14.1L15.1 5V0 M13.1 5.08V2.4 M16.65 6V0H19.65L20.65 1V2L19.65 3 M17.55 3H19.65L20.65 4V5L19.65 6H17.55 M23.2 0H25.2L26.2 1V5L25.2 6H23.2L22.2 5V1Z"/>
+          </svg>
+        </h1>
+        <p class="hero-caption">ROBOT CONTROL <span>PAWBO V1</span></p>
+      </header>
+
+      <section id="status-panel" class="panel status" aria-labelledby="status-title">
+        <div class="status-head">
+          <h2 id="status-title">สถานะหุ่นยนต์</h2>
+          <span class="device">robot01</span>
+        </div>
+        <div class="status-scene" id="robot-scene" aria-hidden="true">
+          <div class="robot" id="robot-art">
+            <i class="leg left l1"></i><i class="leg left l2"></i><i class="leg left l3"></i><i class="leg left l4"></i>
+            <i class="leg right l1"></i><i class="leg right l2"></i><i class="leg right l3"></i><i class="leg right l4"></i>
+            <div class="robot-body"><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="status-controls">
+          <p id="online" class="live-state" role="status">รอข้อมูล</p>
+          <button class="stop" id="stop" type="button" disabled>STOP · ตัด PWM</button>
+        </div>
+      </section>
+
+      <section id="connection-panel" class="panel connection" aria-labelledby="connection-title">
+        <h2 id="connection-title">เชื่อมต่อ MQTT</h2>
+        <form id="connection" class="fields login">
+          <label>บัญชีเว็บ<input id="username" name="username" value="paw" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+          <div class="password-field">
+            <label>รหัสผ่าน<input id="password" name="password" type="password" autocomplete="current-password" aria-describedby="password-hint" required></label>
+            <div class="password-hint" id="password-hint">
+              <span>Hint <code id="passwordHintText">qwertyuiop</code></span>
+              <button id="copyPasswordHint" type="button">คัดลอก</button>
+            </div>
+          </div>
+          <button class="primary" id="connect" type="submit">เชื่อมต่อ</button>
+          <button id="disconnect" type="button" disabled>ตัดการเชื่อมต่อ</button>
+        </form>
+        <p class="hint" id="broker" role="status">ยังไม่ได้เชื่อมต่อ</p>
+      </section>
+
+      <section id="motion-panel" class="panel motion" aria-labelledby="motion-title">
+        <h2 id="motion-title">ท่าทาง</h2>
+        <div class="fields">
+          <button class="primary" id="standUp" type="button" aria-describedby="posture-note" disabled>ลุกขึ้นยืน</button>
+          <button class="primary" id="lieDown" type="button" aria-describedby="posture-note" disabled>นอน</button>
+        </div>
+        <p class="hint" id="posture-note" hidden></p>
+        <section class="show-motions" aria-labelledby="show-title">
+          <h3 id="show-title">ท่าโชว์อยู่กับที่</h3>
+          <div class="fields show-buttons">
+            <button id="dance" type="button" disabled>เต้น</button>
+            <button id="showTap" type="button" disabled>นอนยั่วยวน</button>
+            <button id="showWave" type="button" disabled>ยืนยกมือทักทาย</button>
+            <button id="showBow" type="button" disabled>ยืนโค้งขอบคุณ</button>
+            <button id="showTurtle" type="button" disabled>เต่าตะกุย</button>
+            <button id="showSway" type="button" disabled>ยืนเอนสี่มุม</button>
+          </div>
+          <p class="hint" id="show-note" hidden></p>
+        </section>
+        <p class="hint" id="motion-note" role="status">รอเชื่อมต่อกับ Pawbo</p>
+      </section>
+
+      <section id="servo-panel" class="panel servo" aria-labelledby="servo-title" hidden>
+        <h2 id="servo-title">ตั้งค่า Servo</h2>
+        <div class="servo-actions servo-modes" role="group" aria-label="โหมด Servo">
+          <button id="servoTestMode" type="button" aria-pressed="true">ทดสอบมุม</button>
+          <button id="servoTuneMode" type="button" aria-pressed="false">จูน Servo</button>
+        </div>
+        <figure class="servo-map">
+          <figcaption>ผัง Servo · ↑ ด้านหน้าหุ่น</figcaption>
+          <div class="servo-map-grid" id="servo-map" role="group" aria-label="ผังข้อต่อ Pawbo มองจากด้านบน">
+            <div class="servo-map-body" aria-hidden="true">PAWBO</div>
+            <button type="button" class="servo-point" data-role="FLP" data-servo="3" aria-pressed="false"><strong>3</strong><span>CH2</span></button>
+            <button type="button" class="servo-point" data-role="FLY" data-servo="4" aria-pressed="false"><strong>4</strong><span>CH3</span></button>
+            <button type="button" class="servo-point" data-role="FRY" data-servo="6" aria-pressed="false"><strong>6</strong><span>CH5</span></button>
+            <button type="button" class="servo-point" data-role="FRP" data-servo="5" aria-pressed="false"><strong>5</strong><span>CH4</span></button>
+            <button type="button" class="servo-point" data-role="RLP" data-servo="2" aria-pressed="false"><strong>2</strong><span>CH1</span></button>
+            <button type="button" class="servo-point" data-role="RLY" data-servo="1" aria-pressed="false"><strong>1</strong><span>CH0</span></button>
+            <button type="button" class="servo-point" data-role="RRY" data-servo="8" aria-pressed="false"><strong>8</strong><span>CH7</span></button>
+            <button type="button" class="servo-point" data-role="RRP" data-servo="7" aria-pressed="false"><strong>7</strong><span>CH6</span></button>
+          </div>
+          <p class="hint">จุดในลำตัวคือข้อโคนกวาด จุดด้านนอกคือข้อปลายยก กดที่หมายเลขเพื่อเลือก Servo</p>
+        </figure>
+        <div id="servo-test-controls">
+          <form id="servo-form">
+            <div class="servo-rows" id="servo-rows"></div>
+            <div class="servo-actions">
+              <button class="primary" id="move" type="submit" disabled>ส่งมุมที่ตั้งไว้</button>
+              <button id="servoZero" type="button" aria-describedby="servo-hint" disabled>สั่งตัวที่เลือก 0°</button>
+              <button id="servoMax" type="button" aria-describedby="servo-hint" disabled>สั่งตัวที่เลือก 180°</button>
+              <button id="saveServoInvert" type="button" aria-describedby="servo-invert-note" disabled>บันทึกกลับทิศลง ESP32</button>
+            </div>
+          </form>
+          <p class="hint" id="servo-hint">ปุ่มลัดในการ์ดสั่งทีละตัวตามช่วงมุมที่แสดง Servo จะค้างมุมหลังสั่ง กด STOP เพื่อปล่อย ถอดก้านส่งกำลังก่อนทดสอบเต็มช่วง</p>
+          <p class="hint" id="leg-pose-note">เชื่อมต่อกับ Pawbo เพื่อใช้ท่ายืนและยกขาลอยจากค่าจูน</p>
+          <p class="hint" id="servo-invert-note" role="status">เชื่อมต่อกับ Pawbo เพื่อบันทึกการกลับทิศ</p>
+          <p class="hint" id="servo-range-note" hidden></p>
+        </div>
+        <section id="servo-tune-controls" aria-labelledby="calibrationTitle" hidden>
+          <div class="calibration-head">
+            <h3 id="calibrationTitle">จูน Servo 1</h3>
+            <span id="calibrationProgress">บันทึกแล้ว 0/8 ตัว</span>
+          </div>
+          <p class="hint">เลือกตัวจากผังและรองลำตัวไว้ ลากแถบแล้วปล่อยเพื่อส่ง หรือกดเริ่มจูนเพื่อใช้ −/+ ถอดก้านส่งกำลังก่อนลองหาตำแหน่งกลางครั้งแรก</p>
+          <div class="servo-actions">
+            <button id="calibrationStandAll" type="button" disabled>ตั้งท่ายืนเพื่อจูน</button>
+            <button id="calibrationRelease" type="button" disabled>ปล่อยทุกตัว</button>
+          </div>
+          <div class="calibration-jog">
+            <button id="calibrationStart" type="button" disabled>เริ่มจูน</button>
+            <button id="calibrationMinus" type="button" aria-label="ลดพัลส์ 5 ไมโครวินาที" disabled>−</button>
+            <output id="calibrationPulse" aria-label="พัลส์ปัจจุบัน">PWM ปิด</output>
+            <button id="calibrationPlus" type="button" aria-label="เพิ่มพัลส์ 5 ไมโครวินาที" disabled>+</button>
+          </div>
+          <form id="calibrationSetForm" class="calibration-set">
+            <div class="calibration-slider">
+              <div class="calibration-slider-head">
+                <label for="calibrationSetPulse">พัลส์ที่ต้องการ</label>
+                <output id="calibrationSliderValue" for="calibrationSetPulse">1500 µs</output>
+              </div>
+              <input id="calibrationSetPulse" type="range" min="1000" max="2000" step="1" value="1500" disabled>
+              <div class="calibration-slider-scale" aria-hidden="true"><span>1000 µs</span><span>2000 µs</span></div>
+            </div>
+            <button id="calibrationSet" type="submit" disabled>ส่งค่าพัลส์</button>
+          </form>
+          <div class="calibration-deadband">
+            <label for="calibrationDeadband">Deadband ของสไลเดอร์ (µs)</label>
+            <input id="calibrationDeadband" type="number" min="0" max="50" step="1" value="5"
+                   aria-describedby="calibration-deadband-hint calibration-deadband-status">
+            <p class="hint" id="calibration-deadband-hint">ข้ามการเปลี่ยนพัลส์เล็ก ๆ จากการลาก ตั้ง 0 เพื่อปิด หรือกดส่งค่าพัลส์เพื่อส่งตรง</p>
+            <p class="hint" id="calibration-deadband-status" role="status"></p>
+          </div>
+          <dl class="calibration-positions">
+            <div><dt>ท่ายืน</dt><dd id="calibrationStand">—</dd><button type="button" data-capture="1" disabled>จำท่ายืน</button></div>
+            <div><dt>ขอบฝั่ง − ก่อนกลไกติด</dt><dd id="calibrationMin">—</dd><button type="button" data-capture="0" disabled>จำขอบ −</button></div>
+            <div><dt>ขอบฝั่ง + ก่อนกลไกติด</dt><dd id="calibrationMax">—</dd><button type="button" data-capture="2" disabled>จำขอบ +</button></div>
+            <div><dt id="calibrationTargetLabel">เป้าหมาย</dt><dd id="calibrationTarget">—</dd><button id="calibrationTargetButton" type="button" data-capture="3" disabled>จำเป้าหมาย</button></div>
+          </dl>
+          <button class="primary" id="calibrationSave" type="button" disabled>บันทึกค่าจูนลง ESP32</button>
+          <div class="servo-actions" id="dance-support-calibration" hidden>
+            <button id="saveDanceSupport" type="button" disabled>บันทึกมุมตั้งฉากสำหรับเต้น</button>
+            <p class="hint" id="dance-support-pulse"></p>
+          </div>
+          <p class="hint" role="status" id="calibrationNote">รอเชื่อมต่อกับ Pawbo</p>
+        </section>
+      </section>
+      <template id="servo-row">
+        <div class="servo-row">
+          <label class="check"><input class="servo-select" type="checkbox"><span class="servo-name"></span></label>
+          <span class="servo-role"></span>
+          <label class="servo-angle">มุม ° <input type="number" min="0" max="180" step="1" value="90" required disabled></label>
+          <label class="check servo-direction"><input class="servo-invert" type="checkbox"> กลับทิศ</label>
+          <div class="servo-shortcuts" role="group" aria-label="ปุ่มลัดทดสอบ">
+            <button type="button" data-shortcut="ต่ำสุด" disabled>ต่ำสุด</button>
+            <button type="button" data-shortcut="กลาง" disabled>กลาง</button>
+            <button type="button" data-shortcut="สูงสุด" disabled>สูงสุด</button>
+          </div>
+          <div class="servo-leg-poses" role="group" aria-label="ท่าตามค่าจูน">
+            <button type="button" data-leg-pose="stand" aria-describedby="leg-pose-note" disabled>ยืน</button>
+            <button type="button" data-leg-pose="lift" aria-describedby="leg-pose-note" disabled>ยกขาลอย</button>
+          </div>
+        </div>
+      </template>
+
+      <section id="system-panel" class="panel system" aria-labelledby="system-title" hidden>
+        <h2 id="system-title">ตั้งค่าระบบ</h2>
+        <label class="check motion-mode"><input id="motionTrial" type="checkbox" aria-describedby="motion-trial-hint" disabled> ทดลองเต้นโดยไม่ต้องจูน</label>
+        <p class="hint" id="motion-trial-hint">ใช้ค่าตั้งต้นกับข้อที่ยังไม่จูน รองลำตัวไว้ก่อนกดเต้น</p>
+        <form id="idleReleaseForm">
+          <label class="check">
+            <input id="idleRelease" type="checkbox" aria-describedby="idle-release-hint" disabled>
+            ปล่อย Servo ทุกตัวอัตโนมัติหลังจบท่า
+          </label>
+          <div class="lying-release-setting" id="lying-release-setting" hidden>
+            <label for="lyingReleaseSeconds">เวลารอเมื่อจบในท่านอน (วินาที)</label>
+            <input id="lyingReleaseSeconds" type="number" min="1" max="30" step="1" value="3" required disabled>
+          </div>
+          <p class="hint" id="idle-release-hint">ท่าที่จบในท่ายืนรอ 6 วินาที รองลำตัวก่อนลองปล่อยครั้งแรก</p>
+          <button id="saveIdleRelease" class="primary" type="submit" disabled>บันทึกลง ESP32</button>
+          <p class="hint" id="idle-release-status" role="status">รอเชื่อมต่อกับ Pawbo</p>
+        </form>
+      </section>
+
+      <div id="settings" class="settings">
+        <section class="panel" aria-labelledby="alarm-title">
+          <h2 id="alarm-title">ตั้งปลุกทุกวัน</h2>
+          <form id="alarm" class="fields alarm-fields">
+            <label>เวลาไทย<input type="time" id="alarmTime" required disabled></label>
+            <label class="check"><input type="checkbox" id="alarmEnabled" disabled> เปิดปลุก</label>
+            <button class="primary" id="save" type="submit" disabled>บันทึก</button>
+          </form>
+        </section>
+        <section class="panel" aria-labelledby="eyes-title">
+          <h2 id="eyes-title">เลือกหน้าตา</h2>
+          <div class="fields eye-fields">
+            <label>แบบตา
+              <select id="eyes" disabled>
+                <option value="0">ปกติ</option><option value="1">ตาหวาน</option>
+                <option value="2">ตาโกรธ</option><option value="3">ร้องไห้</option>
+                <option value="4">เศร้า</option>
+              </select>
+            </label>
+            <button class="primary" id="applyEyes" type="button" disabled>แสดงบนจอหุ่น</button>
+          </div>
+        </section>
+      </div>
+      <section class="panel telemetry" aria-labelledby="telemetry-title">
+        <h2 id="telemetry-title">ข้อมูลจากหุ่น</h2>
+        <dl>
+          <dt>สถานะ</dt><dd id="state">—</dd>
+          <dt>Servo / มุมที่สั่ง</dt><dd id="servoState">—</dd>
+          <dt>Wi‑Fi / เวลาเปิดเครื่อง</dt><dd id="signal">—</dd>
+          <dt>การซิงก์เวลา</dt><dd id="clock">—</dd>
+          <dt>นาฬิกาปลุก</dt><dd id="alarmState">—</dd>
+          <dt>แบบตา</dt><dd id="eyeState">—</dd>
+        </dl>
+      </section>
+
+      <p class="feedback" id="feedback" role="status"></p>
+    </main>
+  </div>
+  <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+  <script src="control.js"></script>
+</body>
+</html>
